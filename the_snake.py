@@ -26,7 +26,7 @@ SNAKE_COLOR = (0, 255, 0)                  # цвет змейки
 SPEED = 5
 
 #  Настройка игрового окна:
-screen = None          # создаём позже, после pygame.init()
+screen = None
 pygame.display.set_caption('Змейка')
 
 #  Настройка времени:
@@ -73,8 +73,8 @@ class Snake(GameObject):
     def __init__(self):
         # начальная позиция это центр экрана
         start_pos = (
-            (SCREEN_WIDTH - GRID_SIZE) // 2,
-            (SCREEN_HEIGHT - GRID_SIZE) // 2,
+            (GRID_WIDTH // 2) * GRID_SIZE,
+            (GRID_HEIGHT // 2) * GRID_SIZE,
         )
         super().__init__(start_pos, SNAKE_COLOR)
         self.positions: Deque[Tuple[int, int]] = deque([start_pos])
@@ -128,8 +128,8 @@ class Snake(GameObject):
     def reset(self):
         """Сбрасываем змейку в начальное состояние."""
         start_pos = (
-            (SCREEN_WIDTH - GRID_SIZE) // 2,
-            (SCREEN_HEIGHT - GRID_SIZE) // 2,
+            (GRID_WIDTH // 2) * GRID_SIZE,
+            (GRID_HEIGHT // 2) * GRID_SIZE,
         )
         self.positions = deque([start_pos])
         self.length = 1
