@@ -1,8 +1,9 @@
+from collections import deque
 from random import choice, randint
+from typing import Deque, Tuple
 
 import pygame
-from collections import deque
-from typing import Deque, Tuple
+
 
 #  Константы для размеров поля и сетки:
 SCREEN_WIDTH, SCREEN_HEIGHT = 640, 480
