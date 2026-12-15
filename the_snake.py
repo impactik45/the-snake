@@ -1,6 +1,5 @@
 from collections import deque
 from random import randint
-from typing import Deque, Tuple
 
 import pygame
 
@@ -18,9 +17,9 @@ RIGHT = (1, 0)
 
 #  Цвета
 BOARD_BACKGROUND_COLOR = (0, 0, 0)          # цвет фона
-BORDER_COLOR = (93, 216, 228)              # цвет границы ячейки
-APPLE_COLOR = (255, 0, 0)                  # цвет яблока
-SNAKE_COLOR = (0, 255, 0)                  # цвет змейки
+BORDER_COLOR = (93, 216, 228)               # цвет границы ячейки
+APPLE_COLOR = (255, 0, 0)                   # цвет яблока
+SNAKE_COLOR = (0, 255, 0)                   # цвет змейки
 
 #  Скорость движения змейки:
 SPEED = 5
@@ -39,9 +38,9 @@ class GameObject:
 
     def __init__(
         self,
-        body_color: Tuple[int, int, int] = (0, 0, 0),
-        position: Tuple[int, int] = (0, 0)
-    ):
+        body_color: tuple[int, int, int] = BOARD_BACKGROUND_COLOR,
+        position: tuple[int, int] = (0, 0)
+    ) -> None:
         """Создаем игровой объект с заданным цветом и позицией."""
         self.body_color = body_color
         self.position = position
@@ -58,27 +57,27 @@ class Apple(GameObject):
 
     def __init__(self) -> None:
         """Создаем яблоко и помещаем в случайную клетку поля."""
-        super().__init__(APPLE_COLOR, self.random_position())
-
-    @staticmethod
-    def random_position() -> Tuple[int, int]:
-        """Возвращаем случайные координаты."""
-        x = randint(0, GRID_WIDTH - 1) * GRID_SIZE
-        y = randint(0, GRID_HEIGHT - 1) * GRID_SIZE
-        return x, y
+        super().__init__(APPLE_COLOR)
+        self.randomize_position()
 
     def randomize_position(
         self,
-        occupied: Deque[Tuple[int, int]] | None = None
+        occupied: deque[tuple[int, int]] | None = None
     ) -> None:
-        """Перемещаем яблоко в свободную клетку."""
+        """Перемещаем яблоко в случайную свободную клетку.
+        occupied: Список или очередь занятых клеток,
+        куда нельзя ставить яблоко.
+        """
         if occupied is not None and len(occupied) >= GRID_WIDTH * GRID_HEIGHT:
             return
 
         while True:
-            new_position = self.random_position()
-            if occupied is None or new_position not in occupied:
-                self.position = new_position
+            self.position = (
+                randint(0, GRID_WIDTH - 1) * GRID_SIZE,
+                randint(0, GRID_HEIGHT - 1) * GRID_SIZE,
+            )
+
+            if occupied is None or self.position not in occupied:
                 break
 
     def draw(self, surface: pygame.Surface) -> None:
@@ -91,22 +90,17 @@ class Apple(GameObject):
 class Snake(GameObject):
     """Змейка это список координат сегментов."""
 
-    positions: Deque[Tuple[int, int]]
-    length: int
-    direction: Tuple[int, int]
-    next_direction: Tuple[int, int] | None
-    last: Tuple[int, int] | None
-
     def __init__(self) -> None:
         """Создаем змейку по центру экрана."""
-        start_pos = (
-            (GRID_WIDTH // 2) * GRID_SIZE,
-            (GRID_HEIGHT // 2) * GRID_SIZE,
-        )
-        super().__init__(SNAKE_COLOR, start_pos)
+        super().__init__(SNAKE_COLOR)
+        self.positions: deque[tuple[int, int]]
+        self.length: int
+        self.direction: tuple[int, int]
+        self.next_direction: tuple[int, int] | None
+        self.last: tuple[int, int] | None
         self.reset(RIGHT)
 
-    def reset(self, direction: Tuple[int, int] = RIGHT) -> None:
+    def reset(self, direction: tuple[int, int] = RIGHT) -> None:
         """Сбрасываем змейку в начальное состояние."""
         start_pos = (
             (GRID_WIDTH // 2) * GRID_SIZE,
@@ -119,28 +113,24 @@ class Snake(GameObject):
         self.next_direction = None
         self.last = None
 
-    def get_head_position(self) -> Tuple[int, int]:
+    def get_head_position(self) -> tuple[int, int]:
         """Возвращаем координаты головы змейки."""
         return self.positions[0]
 
     def update_direction(self) -> None:
-        """Если игрок выбрал направление, меняем его."""
+        """Если игрок выбрал направление, применяем его."""
         if self.next_direction is not None:
-            opposite = {UP: DOWN, DOWN: UP, LEFT: RIGHT, RIGHT: LEFT}
-            if self.next_direction != opposite[self.direction]:
-                self.direction = self.next_direction
+            self.direction = self.next_direction
             self.next_direction = None
 
     def move(self) -> None:
         """Перемещение змейки на одну клетку."""
         self.update_direction()
 
-        dx, dy = self.direction
-        head_x, head_y = self.get_head_position()
-
+        head = self.get_head_position()
         new_head = (
-            (head_x + dx * GRID_SIZE) % SCREEN_WIDTH,
-            (head_y + dy * GRID_SIZE) % SCREEN_HEIGHT,
+            (head[0] + self.direction[0] * GRID_SIZE) % SCREEN_WIDTH,
+            (head[1] + self.direction[1] * GRID_SIZE) % SCREEN_HEIGHT,
         )
 
         self.last = self.positions[-1] if self.positions else None
@@ -160,24 +150,33 @@ class Snake(GameObject):
 
 
 def handle_keys(game_object: Snake) -> None:
-    """Обрабатываем события клавиатуры и меняем направление змейки."""
+    """Обрабатываем события клавиатуры и меняем направление змейки.
+
+    Здесь же запрещаем разворот на 180 градусов: нажатие на
+    противоположное направление игнорируется.
+    """
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             pygame.quit()
             raise SystemExit
 
         elif event.type == pygame.KEYDOWN:
-            current = game_object.direction
-            pending = game_object.next_direction
-            active = pending if pending is not None else current
-
-            if event.key == pygame.K_UP and active != DOWN:
+            if event.key == pygame.K_UP and game_object.direction != DOWN:
                 game_object.next_direction = UP
-            elif event.key == pygame.K_DOWN and active != UP:
+            elif (
+                event.key == pygame.K_DOWN
+                and game_object.direction != UP
+            ):
                 game_object.next_direction = DOWN
-            elif event.key == pygame.K_LEFT and active != RIGHT:
+            elif (
+                event.key == pygame.K_LEFT
+                and game_object.direction != RIGHT
+            ):
                 game_object.next_direction = LEFT
-            elif event.key == pygame.K_RIGHT and active != LEFT:
+            elif (
+                event.key == pygame.K_RIGHT
+                and game_object.direction != LEFT
+            ):
                 game_object.next_direction = RIGHT
 
 
