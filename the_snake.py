@@ -65,8 +65,10 @@ class Apple(GameObject):
         occupied: deque[tuple[int, int]] | None = None
     ) -> None:
         """Перемещаем яблоко в случайную свободную клетку.
-        occupied: Список или очередь занятых клеток,
-        куда нельзя ставить яблоко.
+
+        Args:
+            occupied: Список или очередь занятых клеток,
+                куда нельзя ставить яблоко.
         """
         if occupied is not None and len(occupied) >= GRID_WIDTH * GRID_HEIGHT:
             return
@@ -93,11 +95,6 @@ class Snake(GameObject):
     def __init__(self) -> None:
         """Создаем змейку по центру экрана."""
         super().__init__(SNAKE_COLOR)
-        self.positions: deque[tuple[int, int]]
-        self.length: int
-        self.direction: tuple[int, int]
-        self.next_direction: tuple[int, int] | None
-        self.last: tuple[int, int] | None
         self.reset(RIGHT)
 
     def reset(self, direction: tuple[int, int] = RIGHT) -> None:
@@ -107,11 +104,11 @@ class Snake(GameObject):
             (GRID_HEIGHT // 2) * GRID_SIZE,
         )
         self.position = start_pos
-        self.positions = deque([start_pos])
-        self.length = 1
-        self.direction = direction
-        self.next_direction = None
-        self.last = None
+        self.positions: deque[tuple[int, int]] = deque([start_pos])
+        self.length: int = 1
+        self.direction: tuple[int, int] = direction
+        self.next_direction: tuple[int, int] | None = None
+        self.last: tuple[int, int] | None = None
 
     def get_head_position(self) -> tuple[int, int]:
         """Возвращаем координаты головы змейки."""
@@ -133,7 +130,7 @@ class Snake(GameObject):
             (head[1] + self.direction[1] * GRID_SIZE) % SCREEN_HEIGHT,
         )
 
-        self.last = self.positions[-1] if self.positions else None
+        self.last = self.positions[-1]
         self.positions.appendleft(new_head)
 
         if len(self.positions) > self.length:
@@ -198,10 +195,9 @@ def main() -> None:
             snake.length += 1
             apple.randomize_position(occupied=snake.positions)
 
-        if len(snake.positions) > 1:
-            if snake.get_head_position() in list(snake.positions)[1:]:
-                snake.reset()
-                apple.randomize_position(occupied=snake.positions)
+        if snake.get_head_position() in list(snake.positions)[1:]:
+            snake.reset()
+            apple.randomize_position(occupied=snake.positions)
 
         screen.fill(BOARD_BACKGROUND_COLOR)
         apple.draw(screen)
